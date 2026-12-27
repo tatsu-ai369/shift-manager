@@ -18,7 +18,7 @@
 </div>
 </dialog><dialog id="worker"><b>従業員追加</b><p><input id="workerName" placeholder="氏名"></p><p><input id="workerNo" placeholder="社員番号（任意）"></p><div class="actions"><button id="workerSave">追加</button><button id="workerCancel">閉じる</button></div></dialog><dialog id="pdfPreview">
 <b>PDF読み取り結果</b>
-<p><textarea id="pdfText" rows="12" style="width:100%"></textarea></p>
+<div id="pdfTable" style="overflow:auto;max-height:65vh"></div>
 <div class="actions">
 <button onclick="document.getElementById('pdfPreview').close()">閉じる</button>
 </div>
@@ -74,7 +74,32 @@ $("addWorker").onclick=()=>$("worker").showModal();$("workerSave").onclick=()=>{
 function workerMenu(i){let p=s().workers[i],choice=prompt(p.name+"\n1：名前・社員番号を変更\n2：削除","1");if(choice==="1"){let n=prompt("氏名",p.name);if(n===null)return;let no=prompt("社員番号",p.no);p.name=n.trim()||p.name;if(no!==null)p.no=no.trim()}else if(choice==="2"&&confirm(p.name+" を削除しますか？")){s().workers.splice(i,1);let ns={};Object.entries(s().shifts).forEach(([key,v])=>{let [a,b]=key.split("-").map(Number);if(a<i)ns[key]=v;else if(a>i)ns[(a-1)+"-"+b]=v});s().shifts=ns}persist();render()}
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-$("pdfFile").onchange=async e=>{
+async function contentLines(pdf){
+ const pages=[];
+ for(let i=1;i<=pdf.numPages;i++){
+  const page=await pdf.getPage(i);
+  const content=await page.getTextContent();
+  const rows=[];
+  content.items.forEach(item=>{
+   if(!item.str.trim())return;
+   const y=Math.round(item.transform[5]);
+   let row=rows.find(r=>Math.abs(r.y-y)<=3);
+   if(!row){
+    row={y,items:[]};
+    rows.push(row);
+   }
+   row.items.push({
+    x:item.transform[4],
+    text:item.str
+   });
+  });
+  rows.sort((a,b)=>b.y-a.y);
+  pages.push(rows.map(row=>
+   row.items.sort((a,b)=>a.x-b.x).map(item=>item.text)
+  ));
+ }
+ return pages;
+}$("pdfFile").onchange=async e=>{
  const file=e.target.files[0];
  if(!file)return;
  try{
@@ -87,7 +112,27 @@ $("pdfFile").onchange=async e=>{
    text+="【"+i+"ページ】\n";
    text+=content.items.map(item=>item.str).join(" ")+"\n\n";
   }
-  $("pdfText").value=text;
+  const box=$("pdfTable");
+box.innerHTML="";
+let lines=await contentLines(pdf);
+lines.forEach((page,index)=>{
+ const title=document.createElement("h3");
+ title.textContent=(index+1)+"ページ";
+ box.appendChild(title);
+ const table=document.createElement("table");
+ table.style.cssText="border-collapse:collapse;width:100%;white-space:normal";
+ page.forEach(line=>{
+  const tr=document.createElement("tr");
+  line.forEach(item=>{
+   const td=document.createElement("td");
+   td.textContent=item;
+   td.style.cssText="border:1px solid #aaa;padding:5px;text-align:left";
+   tr.appendChild(td);
+  });
+  table.appendChild(tr);
+ });
+ box.appendChild(table);
+});
   $("pdfPreview").showModal();
  }catch(err){
   alert("PDFを読み込めませんでした");
