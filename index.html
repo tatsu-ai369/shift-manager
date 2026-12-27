@@ -16,9 +16,48 @@ const importedShiftSeed={"東舞鶴|2027-01":{"中野 悦子":{"1":"×","2":"×"
 let db=JSON.parse(localStorage.getItem("shift-v1")||"{}"),editKey=null;const $=x=>document.getElementById(x);
 function k(){return $("store").value+"|"+$("month").value}function s(){if(!db[k()])db[k()]={workers:roster[$("store").value].map(a=>({no:a[0],name:a[1]})),shifts:{}};return db[k()]}function persist(){localStorage.setItem("shift-v1",JSON.stringify(db))}
 function importJanuary2027(){for(const [key,byName] of Object.entries(importedShiftSeed)){const [store,month]=key.split("|");if(!db[key])db[key]={workers:roster[store].map(a=>({no:a[0],name:a[1]})),shifts:{}};const monthData=db[key];if(monthData.seed202701Imported)continue;monthData.shifts=monthData.shifts||{};for(const [name,days] of Object.entries(byName)){const workerIndex=(monthData.workers||[]).findIndex(w=>w.name.replace(/\s/g,"")===name.replace(/\s/g,""));if(workerIndex<0)continue;for(const [day,value] of Object.entries(days)){const cellKey=workerIndex+"-"+day;if(!Object.prototype.hasOwnProperty.call(monthData.shifts,cellKey))monthData.shifts[cellKey]=value;}}monthData.seed202701Imported=true;}persist()}
-function render(){let [y,m]=$("month").value.split("-").map(Number),n=new Date(y,m,0).getDate(),d=s(),t=$("grid");t.innerHTML="";let tr=document.createElement("tr"),th=document.createElement("th");th.className="name";th.textContent="従業員";tr.append(th);for(let x=1;x<=n;x++){let h=document.createElement("th");h.textContent=x;let w=new Date(y,m-1,x).getDay();if(w===6)h.classList.add("sat");if(w===0)h.classList.add("sun");tr.append(h)}let end=document.createElement("th");end.className="total";end.textContent="勤務日数";tr.append(end);t.append(tr);d.workers.forEach((p,i)=>{let r=document.createElement("tr"),name=document.createElement("td");name.className="name";name.innerHTML="<b>"+esc(p.name)+"</b><div style='font-size:10px;color:#687582'>"+esc(p.no||"")+"</div>";name.onclick=()=>workerMenu(i);r.append(name);let count=0;for(let x=1;x<=n;x++){let c=document.createElement("td"),b=document.createElement("button"),v=d.shifts[i+"-"+x]||"";b.className="cell";b.textContent=v;if(v==="⭕"||v==="○")count++;let w=new Date(y,m-1,x).getDay();if(w===6)c.classList.add("sat");if(w===0)c.classList.add("sun");b.onclick=()=>openEdit(i,x);c.append(b);r.append(c)}let z=document.createElement("td");z.className="total";z.textContent=count;r.append(z);t.append(r)})}
+function render(){let [y,m]=$("month").value.split("-").map(Number),n=new Date(y,m,0).getDate(),d=s(),t=$("grid");t.innerHTML="";let tr=document.createElement("tr"),th=document.createElement("th");th.className="name";th.textContent="従業員";tr.append(th);for(let x=1;x<=n;x++){let h=document.createElement("th");h.textContent=x;let w=new Date(y,m-1,x).getDay();if(w===6)h.classList.add("sat");if(w===0)h.classList.add("sun");tr.append(h)}let end=document.createElement("th");end.className="total";end.textContent="勤務日数";tr.append(end);t.append(tr);d.workers.forEach((p,i)=>{let r=document.createElement("tr"),name=document.createElement("td");name.className="name";name.innerHTML="<b>"+esc(p.name)+"</b><div style='font-size:10px;color:#687582'>"+esc(p.no||"")+"</div>";name.onclick=()=>workerMenu(i);r.append(name);let count=0;for(let x=1;x<=n;x++){let c=document.createElement("td"),b=document.createElement("button"),v=d.shifts[i+"-"+x]||"";b.className="cell";b.textContent=v;if(v==="⭕"||v==="○")count++;let w=new Date(y,m-1,x).getDay();if(w===6)c.classList.add("sat");if(w===0)c.classList.add("sun");b.onclick=()=>openEdit(i,x);
+b.oncontextmenu=e=>{e.preventDefault();showShiftNote(i,x)};
+let pressTimer;
+b.ontouchstart=()=>{pressTimer=setTimeout(()=>showShiftNote(i,x),600)};
+b.ontouchend=()=>clearTimeout(pressTimer);
+b.ontouchmove=()=>clearTimeout(pressTimer);
+c.append(b);r.append(c)}let z=document.createElement("td");z.className="total";z.textContent=count;r.append(z);t.append(r)})}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function openEdit(i,x){editKey=[i,x];$("editTitle").textContent=s().workers[i].name+"・"+x+"日";$("value").value=s().shifts[i+"-"+x]||"";$("edit").showModal()}
+const shiftNotes={
+"白鳥":{
+"北田 弘美":"△ 9:00まで",
+"浜崎 陽一郎":"△ -9:00 ／ ▲ -:00",
+"手塚 美樹":"△ 5:00-8:30 ／ ▲ 6:00-8:00",
+"酒井 領也":"△ 9:00まで",
+"秋田 守":"△ 6:00-9:00",
+"村尾 裕加":"△ 6:30-",
+"浦 辰徳":"△ 8:00まで"
+},
+"東舞鶴":{
+"中野 悦子":"△ 7:00～",
+"杉本 匠従":"△ 8:00まで ／ ○ 10:00",
+"大平 珠央":"△ 10:00 ／ ▲ 9:30",
+"浦 辰徳":"△ 他店から移動",
+"浦 みや子":"△ 他店から移動",
+"水口 里香":"△ 7:00-",
+"太田 てるみ":"△ 5:30-9:00 ／ ▲ 5:30-7:30",
+"四方 由美":"△ 6:00- ／ ▲ 5:00-9:00",
+"秋田 守":"△ 6:00-9:00 ／ ▲ 6:00-8:00",
+"北田 弘美":"▲ 白鳥→"
+}
+};
+
+function showShiftNote(i,x){
+let d=s();
+let v=d.shifts[i+"-"+x]||"";
+if(v!=="△"&&v!=="▲")return;
+let store=$("store").value;
+let name=d.workers[i].name;
+let note=shiftNotes[store]?.[name]||"備考の登録がありません";
+alert(name+"\\n"+v+" の備考\\n"+note);
+}function 
+  openEdit(i,x){editKey=[i,x];$("editTitle").textContent=s().workers[i].name+"・"+x+"日";$("value").value=s().shifts[i+"-"+x]||"";$("edit").showModal()}
 document.querySelectorAll(".symbol").forEach(b=>b.onclick=()=>{$("value").value=b.dataset.value});$("save").onclick=()=>{let [i,x]=editKey;s().shifts[i+"-"+x]=$("value").value.trim();persist();$("edit").close();render()};$("blank").onclick=()=>{let [i,x]=editKey;delete s().shifts[i+"-"+x];persist();$("edit").close();render()};$("cancel").onclick=()=>$("edit").close();
 $("addWorker").onclick=()=>$("worker").showModal();$("workerSave").onclick=()=>{let name=$("workerName").value.trim();if(!name)return;s().workers.push({name,no:$("workerNo").value.trim()});persist();$("worker").close();render()};$("workerCancel").onclick=()=>$("worker").close();
 function workerMenu(i){let p=s().workers[i],choice=prompt(p.name+"\n1：名前・社員番号を変更\n2：削除","1");if(choice==="1"){let n=prompt("氏名",p.name);if(n===null)return;let no=prompt("社員番号",p.no);p.name=n.trim()||p.name;if(no!==null)p.no=no.trim()}else if(choice==="2"&&confirm(p.name+" を削除しますか？")){s().workers.splice(i,1);let ns={};Object.entries(s().shifts).forEach(([key,v])=>{let [a,b]=key.split("-").map(Number);if(a<i)ns[key]=v;else if(a>i)ns[(a-1)+"-"+b]=v});s().shifts=ns}persist();render()}
