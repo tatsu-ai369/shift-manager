@@ -55,7 +55,7 @@ if(v!=="△"&&v!=="▲")return;
 let store=$("store").value;
 let name=d.workers[i].name;
 let note=shiftNotes[store]?.[name]||"備考の登録がありません";
-alert(name+"\\n"+v+" の備考\\n"+note);
+alert(name+"\n"+v+" の備考\n"+note);
 }function 
   openEdit(i,x){editKey=[i,x];$("editTitle").textContent=s().workers[i].name+"・"+x+"日";$("value").value=s().shifts[i+"-"+x]||"";$("edit").showModal()}
 document.querySelectorAll(".symbol").forEach(b=>b.onclick=()=>{$("value").value=b.dataset.value});$("save").onclick=()=>{let [i,x]=editKey;s().shifts[i+"-"+x]=$("value").value.trim();persist();$("edit").close();render()};$("blank").onclick=()=>{let [i,x]=editKey;delete s().shifts[i+"-"+x];persist();$("edit").close();render()};$("cancel").onclick=()=>$("edit").close();
