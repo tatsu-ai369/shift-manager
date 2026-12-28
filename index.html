@@ -102,7 +102,62 @@ async function contentLines(pdf){
  };
  return symbols[value]??"";
 }
-  
+  function parsePdfShifts(pages){
+ const result={};
+ const symbols=["○","×","△","▲","西","白","東","中"];
+
+ for(const items of pages){
+  const dateItems=items.filter(item=>{
+   const n=Number(item.text);
+   return /^\d{1,2}$/.test(item.text)
+    && n>=1&&n<=31
+    && item.x>150&&item.x<700
+    && item.y>500;
+  });
+
+  const groups={};
+  dateItems.forEach(item=>{
+   const key=Math.round(item.y/3)*3;
+   (groups[key]??=[]).push(item);
+  });
+
+  const header=Object.values(groups)
+   .sort((a,b)=>b.length-a.length)[0]||[];
+
+  const dates=header.map(item=>({
+   day:Number(item.text),
+   x:item.x+item.width/2
+  }));
+
+  const workers=items.filter(item=>
+   /^\d{8}$/.test(item.text)
+  );
+
+  workers.forEach(worker=>{
+   result[worker.text]=Array(31).fill("");
+
+   items.filter(item=>
+    symbols.includes(item.text)
+   ).forEach(item=>{
+    const rowY=worker.y-item.y;
+    if(rowY<0||rowY>8)return;
+
+    const nearest=dates.reduce((best,d)=>{
+     return !best||Math.abs(d.x-item.x-item.width/2)
+      <Math.abs(best.x-item.x-item.width/2)?d:best;
+    },null);
+
+    if(!nearest)return;
+
+    const index=nearest.day-1;
+    if(index>=0&&index<31){
+     result[worker.text][index]=normalizePdfSymbol(item.text);
+    }
+   });
+  });
+ }
+ return result;
+}
   $("pdfFile").onchange=async e=>{
  const file=e.target.files[0];
  if(!file)return;
@@ -120,10 +175,13 @@ async function contentLines(pdf){
 const storeName=$("store").value;
 const monthValue=$("month").value;
 
+const pages=await contentLines(pdf);
+
 window.importedPdfPagesByStore[storeName+"-"+monthValue]={
  store:storeName,
  month:monthValue,
- pages:await contentLines(pdf)
+ pages:pages,
+ shifts:parsePdfShifts(pages)
 };
 alert("PDFを読み込みました");
  }catch(err){
