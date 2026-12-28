@@ -230,7 +230,7 @@ $("applyPdf").onclick=()=>{
   const name=namesById[id];
   if(!name)return;
   const index=s().workers.findIndex(worker=>
-   (worker.no&&worker.no===id)||worker.name.replace(/\\s/g,"")===name.replace(/\\s/g,"")
+   (worker.no&&worker.no===id)||worker.name.replace(/\s/g,"")===name.replace(/\s/g,"")
   );
   if(index>=0)targets.push({index,days});
  });
