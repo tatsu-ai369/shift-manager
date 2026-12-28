@@ -73,27 +73,37 @@ async function contentLines(pdf){
  for(let i=1;i<=pdf.numPages;i++){
   const page=await pdf.getPage(i);
   const content=await page.getTextContent();
-  const rows=[];
-  content.items.forEach(item=>{
-   if(!item.str.trim())return;
-   const y=Math.round(item.transform[5]);
-   let row=rows.find(r=>Math.abs(r.y-y)<=3);
-   if(!row){
-    row={y,items:[]};
-    rows.push(row);
-   }
-   row.items.push({
+  const items=content.items
+   .filter(item=>item.str.trim())
+   .map(item=>({
+    text:item.str,
     x:item.transform[4],
-    text:item.str
-   });
-  });
-  rows.sort((a,b)=>b.y-a.y);
-  pages.push(rows.map(row=>
-   row.items.sort((a,b)=>a.x-b.x).map(item=>item.text)
-  ));
+    y:item.transform[5],
+    width:item.width,
+    height:item.height
+   }))
+   .sort((a,b)=>b.y-a.y||a.x-b.x);
+  pages.push(items);
  }
  return pages;
-}$("pdfFile").onchange=async e=>{
+}
+
+  
+  function normalizePdfSymbol(value){
+ const symbols={
+  "○":"⭕",
+  "×":"✕",
+  "△":"△",
+  "▲":"▲",
+  "西":"西",
+  "白":"白",
+  "東":"東",
+  "中":"中"
+ };
+ return symbols[value]??"";
+}
+  
+  $("pdfFile").onchange=async e=>{
  const file=e.target.files[0];
  if(!file)return;
  try{
@@ -106,7 +116,15 @@ async function contentLines(pdf){
    text+="【"+i+"ページ】\n";
    text+=content.items.map(item=>item.str).join(" ")+"\n\n";
   }
-  window.importedPdfPages=await contentLines(pdf);
+  window.importedPdfPagesByStore=window.importedPdfPagesByStore||{};
+const storeName=$("store").value;
+const monthValue=$("month").value;
+
+window.importedPdfPagesByStore[storeName+"-"+monthValue]={
+ store:storeName,
+ month:monthValue,
+ pages:await contentLines(pdf)
+};
 alert("PDFを読み込みました");
  }catch(err){
   alert("PDFを読み込めませんでした");
