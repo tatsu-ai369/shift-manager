@@ -106,28 +106,8 @@ async function contentLines(pdf){
    text+="【"+i+"ページ】\n";
    text+=content.items.map(item=>item.str).join(" ")+"\n\n";
   }
-  const box=$("pdfTable");
-box.innerHTML="";
-let lines=await contentLines(pdf);
-lines.forEach((page,index)=>{
- const title=document.createElement("h3");
- title.textContent=(index+1)+"ページ";
- box.appendChild(title);
- const table=document.createElement("table");
- table.style.cssText="border-collapse:collapse;width:100%;white-space:normal";
- page.forEach(line=>{
-  const tr=document.createElement("tr");
-  line.forEach(item=>{
-   const td=document.createElement("td");
-   td.textContent=item;
-   td.style.cssText="border:1px solid #aaa;padding:5px;text-align:left";
-   tr.appendChild(td);
-  });
-  table.appendChild(tr);
- });
- box.appendChild(table);
-});
-  $("pdfPreview").showModal();
+  window.importedPdfPages=await contentLines(pdf);
+alert("PDFを読み込みました");
  }catch(err){
   alert("PDFを読み込めませんでした");
  }
