@@ -21,8 +21,10 @@
 <dialog id="pdfPreviewDialog">
  <h3>PDF読み取り結果</h3>
  <p id="pdfPreviewInfo"></p>
- <pre id="pdfPreviewText"></pre>
+ <pre id="pdfPreviewText" style="max-height:45vh;overflow:auto;white-space:pre-wrap"></pre>
+ <p class="note">反映すると、この店舗・対象月の登録済みシフトをPDFの内容に置き換えます。PDFの空欄も空欄になります。</p>
  <div class="actions">
+  <button id="applyPdf">この内容をシフト表に反映</button>
   <button onclick="document.getElementById('pdfPreviewDialog').close()">閉じる</button>
  </div>
 </dialog><dialog id="worker"><b>従業員追加</b><p><input id="workerName" placeholder="氏名"></p><p><input id="workerNo" placeholder="社員番号（任意）"></p><div class="actions"><button id="workerSave">追加</button><button id="workerCancel">閉じる</button></div></dialog><footer>シフト管理・スマホ内保存版</footer><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script>
@@ -196,19 +198,56 @@ window.importedPdfPagesByStore[storeName+"-"+monthValue]={
 
 const shifts=window.importedPdfPagesByStore[storeName+"-"+monthValue].shifts;
 
-$("pdfPreviewInfo").textContent=storeName+" "+monthValue+"月";
-
+const rosterForStore=roster[storeName]||[];
+const namesById={};
+rosterForStore.forEach(worker=>{if(worker[0])namesById[worker[0]]=worker[1]});
+namesById["10100986"]="高田 小百合";
+const matched=Object.keys(shifts).filter(id=>namesById[id]);
+const cellCount=matched.reduce((sum,id)=>sum+shifts[id].filter(Boolean).length,0);
+$("pdfPreviewInfo").textContent=storeName+" "+monthValue+"月 ／ "+matched.length+"人照合 ／ "+cellCount+"件の記号";
 $("pdfPreviewText").textContent=
  Object.entries(shifts).map(([id,days])=>
-  id+" : "+days.map(v=>v||"・").join(" ")
- ).join("\n");
-
+  (namesById[id]||("未登録："+id))+"（"+id+"）\n"+days.map((v,i)=>v?String(i+1).padStart(2,"0")+"日:"+v:"").filter(Boolean).join("  ")
+ ).join("\n\n");
+$("applyPdf").disabled=matched.length===0||cellCount===0;
+$("applyPdf").textContent=matched.length===0||cellCount===0?"反映できるデータがありません":"この内容をシフト表に反映";
 $("pdfPreviewDialog").showModal();   
  }catch(err){
   alert("PDFを読み込めませんでした");
  }
  e.target.value="";
-};$("pdfImport").onclick=()=>$("pdfFile").click();$("modeToggle").onclick=()=>{mode=mode==="view"?"edit":"view";$("modeToggle").textContent=mode==="view"?"閲覧モード":"修正モード"};$("store").onchange=render;$("month").onchange=render;$("clearMonth").onclick=()=>{if(confirm("この月の全シフトを空欄にしますか？")){s().shifts={};persist();render()}};
+};
+$("applyPdf").onclick=()=>{
+ const imported=window.importedPdfPagesByStore?.[$("store").value+"-"+$("month").value];
+ if(!imported)return;
+ const storeName=imported.store,monthValue=imported.month,shifts=imported.shifts;
+ const rosterForStore=roster[storeName]||[];
+ const namesById={};
+ rosterForStore.forEach(worker=>{if(worker[0])namesById[worker[0]]=worker[1]});
+ namesById["10100986"]="高田 小百合";
+ const targets=[];
+ Object.entries(shifts).forEach(([id,days])=>{
+  const name=namesById[id];
+  if(!name)return;
+  const index=s().workers.findIndex(worker=>
+   (worker.no&&worker.no===id)||worker.name.replace(/\\s/g,"")===name.replace(/\\s/g,"")
+  );
+  if(index>=0)targets.push({index,days});
+ });
+ const count=targets.reduce((sum,row)=>sum+row.days.filter(Boolean).length,0);
+ if(!targets.length||!count){alert("反映できる従業員またはシフトがありません");return}
+ if(!confirm(storeName+" "+monthValue+"月の"+targets.length+"人・"+count+"件をPDFの内容に置き換えます。\nPDFの空欄は空欄になります。よろしいですか？"))return;
+ const data=s();
+ targets.forEach(({index,days})=>{
+  Object.keys(data.shifts).forEach(key=>{if(key.startsWith(index+"-"))delete data.shifts[key]});
+  days.forEach((value,dayIndex)=>{if(value)data.shifts[index+"-"+(dayIndex+1)]=value});
+ });
+ persist();
+ $("pdfPreviewDialog").close();
+ render();
+ alert("PDFのシフトを反映しました");
+};
+$("pdfImport").onclick=()=>$("pdfFile").click();$("modeToggle").onclick=()=>{mode=mode==="view"?"edit":"view";$("modeToggle").textContent=mode==="view"?"閲覧モード":"修正モード"};$("store").onchange=render;$("month").onchange=render;$("clearMonth").onclick=()=>{if(confirm("この月の全シフトを空欄にしますか？")){s().shifts={};persist();render()}};
 $("backup").onclick=()=>{let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.href=u;a.download="シフト管理バックアップ.json";a.click();URL.revokeObjectURL(u)};$("restore").onclick=()=>$("file").click();$("file").onchange=async e=>{try{db=JSON.parse(await e.target.files[0].text());persist();render();alert("復元しました")}catch{alert("ファイルを読み込めませんでした")}e.target.value=""};
 importJanuary2027();render();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script></body></html>
