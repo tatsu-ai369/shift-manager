@@ -3,9 +3,9 @@
 .symbol{min-width:64px;font-weight:bold;background:#e8edf2}.symbol:active{background:#cbd8e5}\n/* シフト表を主役にして、操作欄はコンパクトに */\nheader{padding:8px 10px}h1{font-size:17px;margin:0 0 6px}.bar{gap:5px;align-items:center}.bar select,.bar input,.bar button{font-size:12px;padding:5px 7px;min-height:30px}.bar #pdfImport{font-size:11px;padding:4px 6px;min-height:27px;background:#e8edf2;color:#24364b}.bar input[type="month"]{width:125px}main{padding:7px}.note{font-size:10px;margin:5px 0}.panel{padding:6px 8px;margin:6px 0;font-size:10px!important}.actions{gap:5px;margin:6px 0}.actions button{font-size:11px;padding:5px 7px}.wrap{border-radius:6px}table{font-size:11px}th,td{height:38px;min-width:36px}th.datehead{height:43px;min-width:36px;padding:2px 0;line-height:1.05}th.datehead span{display:block;font-size:11px}th.datehead small{display:block;font-size:9px;font-weight:500;color:#586675}.cell{font-size:12px}th.name,td.name{min-width:108px;max-width:108px;padding:4px}td.total,th.total{font-size:10px;min-width:42px}footer{font-size:9px;padding:6px}\n.wrap{overflow-y:hidden!important;touch-action:pan-x pan-y}\n
 /* スマホ・インストール版では上部操作欄を1行にまとめる */
 @media(max-width:600px){
- header{padding:6px 8px}
- h1{font-size:15px;line-height:18px;margin:0 0 4px}
- .bar{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding-bottom:2px;scrollbar-width:none}
+ header{display:flex;align-items:center;gap:6px;padding:5px 6px;min-height:38px}
+ h1{flex:0 0 auto;font-size:14px;line-height:18px;margin:0;white-space:nowrap}
+ .bar{flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:0 0 1px;scrollbar-width:none}
  .bar::-webkit-scrollbar{display:none}
  .bar select,.bar input,.bar button{flex:0 0 auto;font-size:10px;padding:4px 5px;min-height:26px;height:26px;border-radius:5px}
  .bar select{max-width:84px}
