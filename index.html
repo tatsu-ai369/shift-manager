@@ -267,5 +267,5 @@ $("applyPdf").onclick=()=>{
 };
 $("pdfImport").onclick=()=>$("pdfFile").click();$("modeToggle").onclick=()=>{mode=mode==="view"?"edit":"view";$("modeToggle").textContent=mode==="view"?"閲覧モード":"修正モード"};$("store").onchange=render;$("month").onchange=render;$("clearMonth").onclick=()=>{if(confirm("この月の全シフトを空欄にしますか？")){s().shifts={};persist();render()}};
 $("backup").onclick=()=>{let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.href=u;a.download="シフト管理バックアップ.json";a.click();URL.revokeObjectURL(u)};$("restore").onclick=()=>$("file").click();$("file").onchange=async e=>{try{db=JSON.parse(await e.target.files[0].text());persist();render();alert("復元しました")}catch{alert("ファイルを読み込めませんでした")}e.target.value=""};
-importJanuary2027();applyTimeePdfSeed();render();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+importJanuary2027();applyTimeePdfSeed();render();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").then(reg=>reg.update()).catch(()=>{});
 </script></body></html>
