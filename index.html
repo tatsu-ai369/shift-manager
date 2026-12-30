@@ -257,8 +257,8 @@ $("applyPdf").onclick=()=>{
  if(!confirm(storeName+" "+monthValue+"月の"+targets.length+"人・"+count+"件をPDFの内容に置き換えます。\nPDFの空欄は空欄になります。よろしいですか？"))return;
  const data=s();
  targets.forEach(({index,days})=>{
-  Object.keys(data.shifts).forEach(key=>{if(key.startsWith(index+"-"))delete data.shifts[key]});
-  days.forEach((value,dayIndex)=>{if(value)data.shifts[index+"-"+(dayIndex+1)]=value});
+  Object.keys(data.shifts).forEach(key=>{if(key.startsWith(index+"-")){const day=Number(key.split("-")[1]),before=data.shifts[key],after=days[day-1]||"";if(before!==after)logShiftChange(index,day,before,after,data.notes?.[key]||"","");delete data.shifts[key]}});
+  days.forEach((value,dayIndex)=>{const key=index+"-"+(dayIndex+1),before=data.shifts[key]||"";if(value&&before!==value)logShiftChange(index,dayIndex+1,before,value);if(value)data.shifts[key]=value});
  });
  persist();
  $("pdfPreviewDialog").close();
